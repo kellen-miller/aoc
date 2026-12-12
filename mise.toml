@@ -1,0 +1,36 @@
+[tools]
+go = "1.25.14"
+golangci-lint = "2.15.0"
+
+[tasks.generate]
+description = "Refresh the Go day registry"
+hide = true
+run = "go generate ./languages/go/cmd/advent"
+
+[tasks.run]
+description = "Run Advent of Code solutions"
+depends = ["generate"]
+usage = '''
+flag "--year <year>" help="Year of the challenge (default: all)"
+flag "--day <day>" help="Day of the challenge (default: all)"
+flag "--part <part>" help="Part of the challenge (default: all)"
+flag "--language <language>" help="Language identifier (default: all)"
+'''
+run = 'go run ./cmd/run ${usage_year:+--year "$usage_year"} ${usage_day:+--day "$usage_day"} ${usage_part:+--part "$usage_part"} ${usage_language:+--lang "$usage_language"}'
+
+[tasks.lint]
+description = "Check Go formatting and lint with the shared CI policy"
+usage = 'flag "--policy <dir>" env="CI_POLICY_REPO" required=#true help="Reviewed kellen-miller/ci checkout"'
+run = [
+  'golangci-lint fmt --diff --config "${usage_policy?}/config/golangci.yaml"',
+  'golangci-lint run --config "${usage_policy?}/config/golangci.yaml"',
+]
+
+[tasks.new]
+description = "Scaffold a new day from templates"
+usage = '''
+flag "--year <year>" help="Year of the challenge"
+flag "--day <day>" help="Day of the challenge"
+flag "--language <language>" help="Language template" default="go"
+'''
+run = 'go run ./cmd/newday --year "${usage_year?}" --day "${usage_day?}" --lang "${usage_language?}"'
