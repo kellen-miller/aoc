@@ -2,30 +2,32 @@
 go = "1.25.14"
 golangci-lint = "2.15.0"
 
+[tasks.generate]
+description = "Refresh the Go day registry"
+hide = true
+run = "go generate ./languages/go/cmd/advent"
+
 [tasks.run]
-description = "Run Advent of Code solutions (flags: --year, --day, --part, --language)"
+description = "Run Advent of Code solutions"
+depends = ["generate"]
 usage = '''
 flag "--year <year>" help="Year of the challenge (default: all)"
 flag "--day <day>" help="Day of the challenge (default: all)"
 flag "--part <part>" help="Part of the challenge (default: all)"
 flag "--language <language>" help="Language identifier (default: all)"
 '''
+run = 'go run ./cmd/run ${usage_year:+--year "$usage_year"} ${usage_day:+--day "$usage_day"} ${usage_part:+--part "$usage_part"} ${usage_language:+--lang "$usage_language"}'
+
+[tasks.lint]
+description = "Check Go formatting and lint with the shared CI policy"
+usage = 'flag "--policy <dir>" env="CI_POLICY_REPO" required=#true help="Reviewed kellen-miller/ci checkout"'
 run = [
-  "go generate ./languages/go/cmd/advent",
-  "go run ./cmd/run ${usage_year:+--year \"$usage_year\"} ${usage_day:+--day \"$usage_day\"} ${usage_part:+--part \"$usage_part\"} ${usage_language:+--lang \"$usage_language\"}",
+  'golangci-lint fmt --diff --config "${usage_policy?}/config/golangci.yaml"',
+  'golangci-lint run --config "${usage_policy?}/config/golangci.yaml"',
 ]
 
-[tasks."go:lint"]
-description = "Check Go formatting and lint with the reviewed kellen-miller/ci policy (needs CI_POLICY_REPO)"
-run = """
-set -eu
-: "${CI_POLICY_REPO:?Set CI_POLICY_REPO to a reviewed kellen-miller/ci checkout}"
-LINT_CONFIG="$CI_POLICY_REPO/config/golangci.yaml" bash "$CI_POLICY_REPO/.github/actions/go-lint/format.sh"
-golangci-lint run --config "$CI_POLICY_REPO/config/golangci.yaml"
-"""
-
-[tasks.new-day]
-description = "Scaffold a new day from templates (mise run new-day --year 2024 --day 12 [--language go])"
+[tasks.new]
+description = "Scaffold a new day from templates"
 usage = '''
 flag "--year <year>" help="Year of the challenge"
 flag "--day <day>" help="Day of the challenge"
